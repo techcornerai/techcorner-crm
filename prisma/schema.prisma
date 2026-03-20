@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+//////////////////////////////////////////////////////
+// ENUMS
+//////////////////////////////////////////////////////
+
+enum BookingStatus {
+  LEAD
+  QUOTE_SENT
+  QUOTE_ACCEPTED
+  AWAITING_PAYMENT
+  PARTIALLY_PAID
+  CONTRACT_SENT
+  CONTRACT_SIGNED
+  SCHEDULED
+  COMPLETED
+  LOST
+}
+
+//////////////////////////////////////////////////////
+// MODELS
+//////////////////////////////////////////////////////
+
+model Contact {
+  id        String    @id @default(cuid())
+  fullName  String
+  firstName String?
+  lastName  String?
+  phone     String?
+  email     String?
+  source    String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  bookings  Booking[]
+}
+
+model Booking {
+  id             String        @id @default(cuid())
+  bookingNumber  String        @unique
+  status         BookingStatus @default(LEAD)
+
+  contactId      String
+  contact        Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  eventTitle     String?
+  eventType      String?
+  eventDate      DateTime?
+  venueName      String?
+  venueAddress   String?
+  guestCount     Int?
+  notes          String?
+
+  subtotal       Decimal       @default(0) @db.Decimal(10, 2)
+  discountAmount Decimal       @default(0) @db.Decimal(10, 2)
+  totalAmount    Decimal       @default(0) @db.Decimal(10, 2)
+  amountPaid     Decimal       @default(0) @db.Decimal(10, 2)
+  balanceDue     Decimal       @default(0) @db.Decimal(10, 2)
+
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  services       BookingService[]
+}
+
+model Service {
+  id           String           @id @default(cuid())
+  title        String
+  description  String?
+  defaultPrice Decimal?         @db.Decimal(10, 2)
+  isActive     Boolean          @default(true)
+  displayOrder Int              @default(0)
+  imageUrl     String?
+  videoUrl     String?
+  mediaFit     String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  bookings     BookingService[]
+}
+
+model BookingService {
+  id              String   @id @default(cuid())
+
+  bookingId       String
+  booking         Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  serviceId       String
+  service         Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  titleSnapshot   String
+  descriptionSnap String?
+
+  quantity        Int      @default(1)
+  unitPrice       Decimal  @default(0) @db.Decimal(10, 2)
+  lineTotal       Decimal  @default(0) @db.Decimal(10, 2)
+
+  notes           String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
